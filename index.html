@@ -1016,7 +1016,6 @@
   </main>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
   "use strict";
@@ -2002,12 +2001,32 @@
 
   const BAGEL_PREFIX = "贝果";
 
-  let supabaseClient = null;
+  let lbReady = false;
   let playerId = "";
   let playerName = "";
   let bestScore = 0;
   let lastPlayedScore = 0;
   let lastPlayedLevel = 0;
+
+  // 用浏览器原生 fetch 直接调 Supabase 的 PostgREST RPC 接口。
+  // 不依赖任何 CDN 脚本：就算外网不通，游戏画面也一定能正常渲染。
+  async function lbRpc(fnName, params) {
+    const url = `${LB_CONFIG.url}/rest/v1/rpc/${fnName}`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": LB_CONFIG.anonKey,
+        "Authorization": `Bearer ${LB_CONFIG.anonKey}`
+      },
+      body: JSON.stringify(params || {}),
+      signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+        ? AbortSignal.timeout(12000)
+        : undefined
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
 
   // 生成本地唯一 id：同一台设备上的同一个玩家
   function makePlayerId() {
@@ -2065,18 +2084,14 @@
 
   // 拉取排行榜并渲染
   async function refreshLeaderboard() {
-    if (!supabaseClient) {
+    if (!lbReady) {
       setBoardStatus("离线模式");
       renderLocalBoard();
       return;
     }
 
     try {
-      const { data, error } = await supabaseClient.rpc("get_leaderboard", {
-        p_limit: LB_CONFIG.topCount
-      });
-      if (error) throw error;
-
+      const data = await lbRpc("get_leaderboard", { p_limit: LB_CONFIG.topCount });
       renderBoard(Array.isArray(data) ? data : []);
       setBoardStatus("已更新");
     } catch (error) {
@@ -2172,7 +2187,7 @@
       saveLocalPlayer();
     }
 
-    if (!supabaseClient) {
+    if (!lbReady) {
       renderLocalBoard();
       finalRankEl.hidden = false;
       finalRankEl.textContent = `本机最高分 ${bestScore} · 联网后可上榜`;
@@ -2180,15 +2195,14 @@
     }
 
     try {
-      const { data, error } = await supabaseClient.rpc("submit_score", {
+      const raw = await lbRpc("submit_score", {
         p_player_id: playerId,
         p_name: playerName,
         p_score: score,
         p_level: level
       });
-      if (error) throw error;
+      const result = raw && typeof raw === "object" ? raw : {};
 
-      const result = data && typeof data === "object" ? data : {};
       if (typeof result.best_score === "number" && result.best_score > bestScore) {
         bestScore = result.best_score;
         saveLocalPlayer();
@@ -2238,28 +2252,19 @@
     });
   }
 
-  // 初始化 Supabase 客户端；没配好地址就退回离线模式
+  // 初始化排行榜；没配好地址就退回离线模式，游戏照常可玩
   async function initLeaderboard() {
     loadLocalPlayer();
     bindNameInput();
 
     const url = LB_CONFIG.url;
     const key = LB_CONFIG.anonKey;
-    const configured = url && key && !url.includes("PLACEHOLDER") && !key.includes("PLACEHOLDER");
+    lbReady = Boolean(url && key && !url.includes("PLACEHOLDER") && !key.includes("PLACEHOLDER"));
 
-    if (!configured) {
+    if (!lbReady) {
       setBoardStatus("离线模式");
       renderLocalBoard();
       return;
-    }
-
-    try {
-      const { createClient } = await window.supabase.createClient(url, key);
-      supabaseClient = createClient(url, key);
-    } catch (error) {
-      supabaseClient = null;
-      setBoardStatus("离线模式");
-      renderLocalBoard();
     }
 
     await refreshLeaderboard();
