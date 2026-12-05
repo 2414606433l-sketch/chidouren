@@ -2412,6 +2412,12 @@
     }
 
     await refreshLeaderboard();
+
+    // 之前离线时打出的本机最高分，联网后补传一次；
+    // submit_score 只保留最高分，重复调用不会把成绩改低。
+    if (bestScore > 0) {
+      submitScore(bestScore, 1);
+    }
   }
 
   /* ============================================================
