@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f1e6">
+<link rel="icon" href="data:,">
+<title>率儿的软糖挑战</title>
+<style>
+  /* ==========================================================
+     页面配色：想换整体风格，优先改这里的 CSS 变量。
+     迷宫、角色、软糖的颜色在下方 JS 的 COLORS 里。
+     ========================================================== */
+  :root {
+    --bg: #f6f1e6;
+    --panel: #fffdf6;
+    --board: #fdfaf2;
+    --ink: #5a5145;
+    --ink-soft: #8d8373;
+    --line: #c9c0ad;
+    --line-dark: #a99e89;
+    --shadow: #dfd6c3;
+    --accent: #e7a15f;
+    --accent-dark: #b96e35;
+    --score-bg: #fbf0d7;
+    --maze-cols: 19;
+    --maze-rows: 21;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  html,
+  body {
+    margin: 0;
+    min-height: 100%;
+  }
+
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+    overflow-x: hidden;
+    overscroll-behavior-y: none;
+    color: var(--ink);
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(rgba(167, 155, 132, 0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(167, 155, 132, 0.055) 1px, transparent 1px),
+      radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.92), transparent 62%);
+    background-size: 14px 14px, 14px 14px, 100% 100%;
+    font-family: "Courier New", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", monospace;
+  }
+
+  .page {
+    width: min(100%, 860px);
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+
+  /* ---------- 顶部得分栏 ---------- */
+  .hud {
+    position: sticky;
+    top: max(6px, env(safe-area-inset-top));
+    z-index: 20;
+    min-width: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px;
+    background: rgba(255, 253, 246, 0.97);
+    border: 2px solid var(--line);
+    border-radius: 2px;
+    box-shadow: 0 3px 0 var(--shadow), inset 0 0 0 2px #fffef9;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-sprite {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+    image-rendering: crisp-edges;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 2px 0 rgba(126, 112, 91, 0.12));
+  }
+
+  .brand-text {
+    min-width: 0;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 19px;
+    line-height: 1.15;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+
+  .brand p {
+    margin: 3px 0 0;
+    font-size: 9px;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  .hud-right {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .level-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 1px;
+    min-width: 62px;
+    padding: 4px 10px 5px;
+    background: #f0ead9;
+    border: 2px solid var(--line);
+    box-shadow: inset 0 -3px 0 #ddd5c0;
+  }
+
+  .level-value {
+    font-size: clamp(20px, 5vw, 26px);
+    line-height: 1;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .score-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+    min-width: 112px;
+    padding: 4px 10px 5px;
+    background: var(--score-bg);
+    border: 2px solid var(--line);
+    box-shadow: inset 0 -3px 0 #eadbbd;
+  }
+
+  .score-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  .score-value {
+    font-size: clamp(24px, 6vw, 32px);
+    line-height: 1;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: var(--accent-dark);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .score-value.is-bump {
+    animation: score-bump 0.22s ease-out;
+  }
+
+  @keyframes score-bump {
+    0% { transform: translateY(0) scale(1); }
+    45% { transform: translateY(-1px) scale(1.06); }
+    100% { transform: translateY(0) scale(1); }
+  }
+
+  /* ---------- 游戏区域 ---------- */
+  .game {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .board-frame {
+    position: relative;
+    min-width: 0;
+    width: min(100%, calc((100vh - 200px) * var(--maze-cols) / var(--maze-rows)), 780px);
+    width: min(100%, calc((100dvh - 200px) * var(--maze-cols) / var(--maze-rows)), 780px);
+    aspect-ratio: var(--maze-cols) / var(--maze-rows);
+    overflow: hidden;
+    background: var(--board);
+    border: 3px solid var(--line);
+    border-radius: 2px;
+    box-shadow: 0 4px 0 var(--shadow), inset 0 0 0 2px rgba(255, 255, 255, 0.8);
+  }
+
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    touch-action: none;
+    outline: none;
+    image-rendering: crisp-edges;
+    image-rendering: pixelated;
+  }
+
+  .game-info {
+    padding: 0 6px;
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  .status {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+
+  .status::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 6px;
+    vertical-align: 1px;
+    background: var(--accent);
+  }
+
+  .rule {
+    margin: 2px 0 0;
+    font-size: 10px;
+    color: var(--ink-soft);
+    letter-spacing: 0.02em;
+  }
+
+  .key-hint {
+    margin: 0;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    color: var(--ink-soft);
+    text-align: center;
+  }
+
+  /* ---------- 手机方向键 ---------- */
+  .controls {
+    display: none;
+    grid-template-columns: repeat(3, 48px);
+    grid-template-rows: repeat(3, 48px);
+    gap: 6px;
+    margin-top: 2px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .dpad-btn {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    background: var(--panel);
+    border: 2px solid var(--line-dark);
+    border-radius: 2px;
+    box-shadow: 0 4px 0 var(--shadow), inset 0 0 0 2px #fffef9;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+  }
+
+  .dpad-btn:active,
+  .dpad-btn.is-pressed {
+    transform: translateY(3px);
+    background: #fbf6e9;
+    box-shadow: 0 1px 0 var(--shadow), inset 0 0 0 2px #fffef9;
+  }
+
+  .dpad-btn:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .dpad-btn.up { grid-column: 2; grid-row: 1; }
+  .dpad-btn.left { grid-column: 1; grid-row: 2; }
+  .dpad-btn.right { grid-column: 3; grid-row: 2; }
+  .dpad-btn.down { grid-column: 2; grid-row: 3; }
+
+  .dpad-center {
+    grid-column: 2;
+    grid-row: 2;
+    display: grid;
+    place-items: center;
+  }
+
+  .dpad-center::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    background: var(--line);
+    box-shadow: inset 0 -2px 0 var(--line-dark);
+  }
+
+  .tri {
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-color: transparent;
+  }
+
+  .tri-up {
+    border-width: 0 7px 9px 7px;
+    border-bottom-color: var(--ink);
+  }
+
+  .tri-down {
+    border-width: 9px 7px 0 7px;
+    border-top-color: var(--ink);
+  }
+
+  .tri-left {
+    border-width: 7px 9px 7px 0;
+    border-right-color: var(--ink);
+  }
+
+  .tri-right {
+    border-width: 7px 0 7px 9px;
+    border-left-color: var(--ink);
+  }
+
+  /* ---------- 结束弹层 ---------- */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    background: rgba(248, 243, 232, 0.8);
+    animation: overlay-in 0.18s ease-out both;
+  }
+
+  .overlay[hidden] {
+    display: none !important;
+  }
+
+  @keyframes overlay-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .overlay-card {
+    width: min(100%, 294px);
+    padding: 18px 16px 16px;
+    text-align: center;
+    background: var(--panel);
+    border: 2px solid var(--line);
+    border-radius: 2px;
+    box-shadow: 0 5px 0 var(--shadow), inset 0 0 0 2px #fffef9;
+    animation: card-in 0.2s ease-out both;
+  }
+
+  @keyframes card-in {
+    from { opacity: 0; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .overlay-kicker {
+    margin: 0;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    color: var(--accent-dark);
+  }
+
+  .overlay-title {
+    margin: 6px 0 8px;
+    font-size: 20px;
+    line-height: 1.25;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+  }
+
+  .overlay-copy {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.55;
+    color: var(--ink-soft);
+  }
+
+  .overlay-score {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 8px;
+    margin: 12px 0 14px;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  .final-score {
+    font-size: 32px;
+    line-height: 1;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    color: var(--accent-dark);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .btn-restart {
+    width: 100%;
+    padding: 10px 14px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #4f3a22;
+    background: #f7cf8f;
+    border: 2px solid #b98242;
+    border-radius: 2px;
+    box-shadow: 0 4px 0 #c69255, inset 0 0 0 2px #ffe7bd;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+  }
+
+  .btn-restart:hover {
+    background: #f9d9a3;
+  }
+
+  .btn-restart:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #c69255, inset 0 0 0 2px #ffe7bd;
+  }
+
+  .btn-restart:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .overlay-tip {
+    margin: 7px 0 0;
+    font-size: 9px;
+    letter-spacing: 0.03em;
+    color: var(--ink-soft);
+  }
+
+  /* ---------- 过关提示条 ---------- */
+  .clear-banner {
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    z-index: 6;
+    margin: 0;
+    padding: 10px 18px;
+    transform: translate(-50%, -50%);
+    font-size: clamp(15px, 4vw, 22px);
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    color: #4f3a22;
+    background: rgba(255, 247, 227, 0.96);
+    border: 2px solid #b98242;
+    border-radius: 2px;
+    box-shadow: 0 4px 0 rgba(120, 90, 45, 0.28);
+    animation: banner-in 0.22s ease-out both;
+  }
+
+  .clear-banner[hidden] {
+    display: none;
+  }
+
+  @keyframes banner-in {
+    from { opacity: 0; transform: translate(-50%, -42%) scale(0.94); }
+    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  }
+
+  /* ---------- 窄屏与触屏 ---------- */
+  @media (max-width: 820px), (pointer: coarse) {
+    .controls {
+      display: grid;
+    }
+
+    .key-hint {
+      display: none;
+    }
+
+    .board-frame {
+      width: min(100%, calc((100dvh - 300px) * var(--maze-cols) / var(--maze-rows)), 600px);
+    }
+  }
+
+  @media (max-width: 430px) {
+    .page {
+      gap: 8px;
+      padding-left: max(8px, env(safe-area-inset-left));
+      padding-right: max(8px, env(safe-area-inset-right));
+    }
+
+    .hud {
+      gap: 8px;
+      padding: 7px 8px;
+    }
+
+    .brand {
+      gap: 7px;
+    }
+
+    .brand-sprite {
+      width: 32px;
+      height: 32px;
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      letter-spacing: 0.02em;
+    }
+
+    .brand p {
+      display: none;
+    }
+
+    .score-panel {
+      min-width: 92px;
+      padding: 3px 7px 4px;
+    }
+
+    .level-panel {
+      min-width: 50px;
+      padding: 3px 7px 4px;
+    }
+
+    .level-value {
+      font-size: 20px;
+    }
+
+    .score-label {
+      font-size: 8px;
+    }
+
+    .score-value {
+      font-size: 24px;
+    }
+
+    .controls {
+      grid-template-columns: repeat(3, 46px);
+      grid-template-rows: repeat(3, 46px);
+      gap: 5px;
+    }
+
+    .overlay-title {
+      font-size: 18px;
+    }
+  }
+
+  @media (max-width: 350px) {
+    .controls {
+      grid-template-columns: repeat(3, 42px);
+      grid-template-rows: repeat(3, 42px);
+    }
+
+    .brand h1 {
+      font-size: 15px;
+    }
+
+    .score-panel {
+      min-width: 84px;
+    }
+
+    .score-value {
+      font-size: 22px;
+    }
+  }
+
+  /* 横屏手机：画面与方向键并排，尽量不占满高度 */
+  @media (orientation: landscape) and (max-height: 560px) {
+    .page {
+      width: min(100%, 1000px);
+      gap: 6px;
+      padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+    }
+
+    .hud {
+      position: static;
+      padding: 5px 9px;
+    }
+
+    .brand-sprite {
+      width: 28px;
+      height: 28px;
+    }
+
+    .brand h1 {
+      font-size: 15px;
+    }
+
+    .brand p {
+      display: none;
+    }
+
+    .score-panel {
+      min-width: 84px;
+      padding: 2px 7px 3px;
+    }
+
+    .level-panel {
+      min-width: 44px;
+      padding: 2px 6px 3px;
+    }
+
+    .level-value {
+      font-size: 18px;
+    }
+
+    .score-value {
+      font-size: 22px;
+    }
+
+    .game {
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .board-frame {
+      width: auto;
+      height: calc(100dvh - 82px);
+      max-width: none;
+      flex: 0 0 auto;
+    }
+
+    .game-info,
+    .key-hint {
+      display: none;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 42px);
+      grid-template-rows: repeat(3, 42px);
+      gap: 5px;
+      margin: 0;
+      flex: 0 0 auto;
+    }
+
+    .overlay-card {
+      padding: 12px;
+    }
+
+    .overlay-title {
+      margin: 4px 0 6px;
+      font-size: 17px;
+    }
+
+    .overlay-copy {
+      display: none;
+    }
+
+    .overlay-score {
+      margin: 8px 0 10px;
+    }
+
+    .final-score {
+      font-size: 26px;
+    }
+  }
+
+  /* 尊重系统的“减少动态效果”设置 */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="hud">
+    <div class="brand">
+      <canvas id="brandSprite" class="brand-sprite" width="32" height="32" aria-hidden="true"></canvas>
+      <div class="brand-text">
+        <h1>率儿的软糖挑战</h1>
+        <p>SHUAI&#39;ER · GUMMY CHALLENGE</p>
+      </div>
+    </div>
+    <div class="hud-right">
+      <div class="level-panel" aria-live="polite">
+        <span class="score-label">关卡 / LEVEL</span>
+        <strong id="levelValue" class="level-value">1</strong>
+      </div>
+      <div class="score-panel" aria-live="polite" aria-atomic="true">
+        <span class="score-label">得分 / SCORE</span>
+        <strong id="scoreValue" class="score-value">0000</strong>
+      </div>
+    </div>
+  </header>
+
+  <main class="game">
+    <div class="board-frame" id="boardFrame">
+      <canvas id="gameCanvas" width="494" height="546" tabindex="0" role="application" aria-label="率儿的软糖挑战游戏画面"></canvas>
+      <div class="overlay" id="overlay" hidden>
+        <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="overlayTitle" aria-describedby="overlayCopy">
+          <p class="overlay-kicker" id="overlayKicker">GAME OVER</p>
+          <h2 class="overlay-title" id="overlayTitle">被小怪抓住啦</h2>
+          <p class="overlay-copy" id="overlayCopy">别灰心，再来一次吧。</p>
+          <p class="overlay-score">本局得分 <strong class="final-score" id="finalScore">0</strong></p>
+          <button type="button" class="btn-restart" id="restartBtn">重新开始</button>
+          <p class="overlay-tip">按 Enter / R 也可以重开</p>
+        </div>
+      </div>
+      <p class="clear-banner" id="clearBanner" hidden></p>
+    </div>
+
+    <div class="game-info">
+      <p class="status" id="statusLine" aria-live="polite">点击画面，按方向键开始</p>
+      <p class="rule" id="ruleLine">吃完所有软糖获胜 · 碰到小怪游戏结束</p>
+    </div>
+
+    <div class="controls" id="touchControls" aria-label="方向控制">
+      <button type="button" class="dpad-btn up" data-dir="up" aria-label="向上">
+        <span class="tri tri-up" aria-hidden="true"></span>
+      </button>
+      <button type="button" class="dpad-btn left" data-dir="left" aria-label="向左">
+        <span class="tri tri-left" aria-hidden="true"></span>
+      </button>
+      <span class="dpad-center" aria-hidden="true"></span>
+      <button type="button" class="dpad-btn right" data-dir="right" aria-label="向右">
+        <span class="tri tri-right" aria-hidden="true"></span>
+      </button>
+      <button type="button" class="dpad-btn down" data-dir="down" aria-label="向下">
+        <span class="tri tri-down" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <p class="key-hint">提示：先点击画面，键盘方向键才会响应</p>
+  </main>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ============================================================
+     1. 可调参数
+     ------------------------------------------------------------
+     - TILE：每一格的渲染像素。想更精细可改成 28/32，想更粗可改 20。
+     - PLAYER_SPEED：玩家速度，单位“格 / 秒”。
+     - GHOST_SPEED：小怪速度，单位“格 / 秒”，建议低于玩家速度。
+     - SCORE_PER_GUMMY：每颗软糖的分数。
+     - GHOST_STRAIGHT_CHANCE：小怪到格子中心后继续直行的概率。
+     - LOOP_CHANCE：随机拆墙造环路的概率，越大越不容易走进死角。
+     - GHOST_COUNT / GHOST_SPACING：小怪数量与出生点之间的最小距离。
+     - GHOST_SPEED_STEP：每过一关小怪增加的速度（格 / 秒）。
+     ============================================================ */
+  const CONFIG = {
+    TILE: 32,
+    PLAYER_SPEED: 5.0,
+    GHOST_SPEED: 3.15,
+    SCORE_PER_GUMMY: 10,
+    HIT_DISTANCE: 0.66,
+    GHOST_STRAIGHT_CHANCE: 0.62,
+    MAX_DT: 0.05,
+    LOOP_CHANCE: 0.32,
+    GHOST_COUNT: 3,
+    GHOST_SPACING: 4,
+    GHOST_SPEED_STEP: 0.12,
+    LEVEL_BONUS: 50,
+    CLEAR_PAUSE: 1.1
+  };
+
+  /* ============================================================
+     2. 画面配色
+     ------------------------------------------------------------
+     页面底色、边框等在外面的 CSS :root 里；
+     这里只控制 Canvas 里画出来的迷宫、小鸡、软糖和小怪。
+     ============================================================ */
+  const COLORS = {
+    board: "#fdfaf2",
+    wall: "#d8d1c0",
+    wallEdge: "#aaa08c",
+    wallHighlight: "#e9e3d5",
+    wallShadow: "#c2b8a4",
+    gummy: "#efa9a3",
+    gummyDark: "#c97d78",
+    gummyLight: "#ffe2dc",
+    /* 主角配色取自裴真率官娃形象：奶黄身体、黑描边、含泪大眼、橙喙、粉靴 */
+    chick: "#f9efa8",
+    chickLight: "#fdf8d2",
+    chickShade: "#eddf8b",
+    chickOutline: "#131110",
+    eyeBlack: "#0e0d0d",
+    eyeSpark: "#ffffff",
+    teardrop: "#b9e2f3",
+    beak: "#f9ab63",
+    leg: "#f2a05c",
+    boot: "#f7947f",
+    cheek: "#f7c8d6",
+    foot: "#e78d4b",
+    eye: "#463b32",
+    eyeWhite: "#fffdf4",
+    ghost: "#d2d5d2",
+    ghostLight: "#eff1ee",
+    ghostEdge: "#9fa29d",
+    ghostPupil: "#5f625e"
+  };
+
+  /* ============================================================
+     3. 迷宫地图（每关随机生成）
+     ------------------------------------------------------------
+     固定 19 × 21 格，先生成一整棵连通的迷宫树，
+     再随机拆掉一部分墙做出环路，避免被小怪堵进死角。
+     图例：# 墙 · . 可走格（也是软糖位置）
+     ============================================================ */
+  const COLS = 19;
+  const ROWS = 21;
+
+  let MAZE = [];
+  let playerSpawn = { x: 9, y: 19 };
+  let ghostSpawns = [];
+  let initialGummies = [];
+  let totalGummies = 0;
+
+  function rnd(n) {
+    return Math.floor(Math.random() * n);
+  }
+
+  function shuffle(list) {
+    const arr = list.slice();
+    for (let i = arr.length - 1; i > 0; i -= 1) {
+      const j = rnd(i + 1);
+      const t = arr[i];
+      arr[i] = arr[j];
+      arr[j] = t;
+    }
+    return arr;
+  }
+
+  // 随机迷宫：DFS 挖通所有房间，保证任何一格都能走到
+  function genMaze() {
+    const grid = [];
+    for (let y = 0; y < ROWS; y += 1) grid.push(new Array(COLS).fill("#"));
+
+    const cw = (COLS - 1) / 2;
+    const ch = (ROWS - 1) / 2;
+    const seen = [];
+    for (let y = 0; y < ch; y += 1) seen.push(new Array(cw).fill(false));
+
+    const roomX = (cx) => cx * 2 + 1;
+    const roomY = (cy) => cy * 2 + 1;
+    const start = { x: rnd(cw), y: rnd(ch) };
+    const stack = [start];
+    seen[start.y][start.x] = true;
+    grid[roomY(start.y)][roomX(start.x)] = ".";
+
+    while (stack.length) {
+      const cur = stack[stack.length - 1];
+      const opts = shuffle(DIR_LIST).filter((d) => {
+        const nx = cur.x + (d.x === 0 ? 0 : d.x / Math.abs(d.x));
+        const ny = cur.y + (d.y === 0 ? 0 : d.y / Math.abs(d.y));
+        return nx >= 0 && ny >= 0 && nx < cw && ny < ch && !seen[ny][nx];
+      });
+
+      if (!opts.length) {
+        stack.pop();
+        continue;
+      }
+
+      const d = opts[0];
+      const nx = cur.x + (d.x === 0 ? 0 : d.x / Math.abs(d.x));
+      const ny = cur.y + (d.y === 0 ? 0 : d.y / Math.abs(d.y));
+      seen[ny][nx] = true;
+      grid[roomY(cur.y)][roomX(cur.x)] = ".";
+      grid[roomY(cur.y) + d.y][roomX(cur.x) + d.x] = ".";
+      grid[roomY(ny)][roomX(nx)] = ".";
+      stack.push({ x: nx, y: ny });
+    }
+
+    // 拆掉部分隔墙造环路；房间交叉点的支柱保留，墙形更好看
+    for (let y = 1; y < ROWS - 1; y += 1) {
+      for (let x = 1; x < COLS - 1; x += 1) {
+        if (grid[y][x] !== "#") continue;
+        if (x % 2 === 1 && y % 2 === 1) continue;
+        const openX = grid[y][x - 1] === "." && grid[y][x + 1] === ".";
+        const openY = grid[y - 1][x] === "." && grid[y + 1][x] === ".";
+        if ((openX || openY) && Math.random() < CONFIG.LOOP_CHANCE) grid[y][x] = ".";
+      }
+    }
+
+    return grid;
+  }
+
+
+  const STATE = {
+    READY: "ready",
+    RUNNING: "running",
+    CLEARING: "clearing",
+    OVER: "over"
+  };
+
+  const DIR = {
+    up: { x: 0, y: -1 },
+    down: { x: 0, y: 1 },
+    left: { x: -1, y: 0 },
+    right: { x: 1, y: 0 }
+  };
+
+  const DIR_LIST = [DIR.up, DIR.left, DIR.down, DIR.right];
+  const DIR_NAMES = [DIR.up, DIR.down, DIR.left, DIR.right];
+  const KEY_TO_DIR = {
+    ArrowUp: DIR.up,
+    ArrowDown: DIR.down,
+    ArrowLeft: DIR.left,
+    ArrowRight: DIR.right,
+    w: DIR.up,
+    s: DIR.down,
+    a: DIR.left,
+    d: DIR.right,
+    W: DIR.up,
+    S: DIR.down,
+    A: DIR.left,
+    D: DIR.right
+  };
+
+  const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const SPRITE_SIZE = 32; // 角色画格放大到 32×32，才装得下官娃的大眼与含泪细节
+
+  /* ============================================================
+     4. 取得页面元素
+     ============================================================ */
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  const brandCanvas = document.getElementById("brandSprite");
+  const brandCtx = brandCanvas.getContext("2d");
+  const scoreEl = document.getElementById("scoreValue");
+  const levelEl = document.getElementById("levelValue");
+  const statusEl = document.getElementById("statusLine");
+  const ruleEl = document.getElementById("ruleLine");
+  const overlay = document.getElementById("overlay");
+  const overlayKicker = document.getElementById("overlayKicker");
+  const overlayTitle = document.getElementById("overlayTitle");
+  const overlayCopy = document.getElementById("overlayCopy");
+  const finalScoreEl = document.getElementById("finalScore");
+  const restartBtn = document.getElementById("restartBtn");
+  const touchControls = document.getElementById("touchControls");
+  const clearBanner = document.getElementById("clearBanner");
+
+  /* ============================================================
+     5. 按关卡构建地图
+     ------------------------------------------------------------
+     每关重新生成随机墙形：小鸡固定从下边中点出发，
+     小怪挑离出生点最远的空地，软糖铺满所有可走格。
+     因为迷宫是连通的，软糖一定能被吃光。
+     ============================================================ */
+  const WIDTH = COLS * CONFIG.TILE;
+  const HEIGHT = ROWS * CONFIG.TILE;
+
+  function isWall(x, y) {
+    // 画布外不当作墙，这样最外圈也能画出包边
+    if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return false;
+    return MAZE[y][x] === "#";
+  }
+
+  function canWalk(x, y) {
+    if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return false;
+    return MAZE[y][x] !== "#";
+  }
+
+  function canWalkDir(cell, dir) {
+    return canWalk(cell.x + dir.x, cell.y + dir.y);
+  }
+
+  // 广度优先求每格到起点的步数，用来挑最远的出生点
+  function bfsDistance(from) {
+    const dist = [];
+    for (let y = 0; y < ROWS; y += 1) dist.push(new Array(COLS).fill(-1));
+    dist[from.y][from.x] = 0;
+    const queue = [from];
+    while (queue.length) {
+      const cell = queue.shift();
+      DIR_LIST.forEach((dir) => {
+        const nx = cell.x + dir.x;
+        const ny = cell.y + dir.y;
+        if (!canWalk(nx, ny) || dist[ny][nx] >= 0) return;
+        dist[ny][nx] = dist[cell.y][cell.x] + 1;
+        queue.push({ x: nx, y: ny });
+      });
+    }
+    return dist;
+  }
+
+  function buildLevel(level) {
+    let best = null;
+
+    // 多试几种墙形，挑空地最多、通路最开的那一种
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      const grid = genMaze();
+      let open = 0;
+      for (let y = 0; y < ROWS; y += 1) {
+        for (let x = 0; x < COLS; x += 1) {
+          if (grid[y][x] === ".") open += 1;
+        }
+      }
+      if (!best || open > best.open) best = { grid, open };
+    }
+
+    MAZE = best.grid;
+
+    // 出生点：下边中点，若不是空地就在附近找一个
+    playerSpawn = pickFloor({ x: Math.floor(COLS / 2), y: ROWS - 2 });
+
+    const dist = bfsDistance(playerSpawn);
+    const cells = [];
+    for (let y = 0; y < ROWS; y += 1) {
+      for (let x = 0; x < COLS; x += 1) {
+        if (MAZE[y][x] === "." && dist[y][x] > 0) {
+          cells.push({ x, y, d: dist[y][x] });
+        }
+      }
+    }
+    cells.sort((a, b) => b.d - a.d);
+
+    // 小怪出生点：优先离出生点远，再逐级放宽间距，避免挤在相邻格
+    const count = Math.min(CONFIG.GHOST_COUNT, Math.max(1, Math.floor(cells.length / 8)));
+    const farFirst = cells.slice(0, Math.max(count * 25, count + 8));
+    const picked = [];
+    [CONFIG.GHOST_SPACING, 3, 2, 1].forEach((spacing) => {
+      if (picked.length >= count) return;
+      shuffle(farFirst).forEach((cell) => {
+        if (picked.length >= count) return;
+        if (picked.indexOf(cell) >= 0) return;
+        const tooClose = picked.some((p) => Math.abs(p.x - cell.x) + Math.abs(p.y - cell.y) < spacing);
+        if (!tooClose) picked.push(cell);
+      });
+    });
+    ghostSpawns = picked.slice(0, count).map((c) => ({ x: c.x, y: c.y }));
+
+    // 软糖铺满可走格，避开出生点和小怪出生点
+    const blocked = new Set([`${playerSpawn.x},${playerSpawn.y}`]);
+    ghostSpawns.forEach((g) => blocked.add(`${g.x},${g.y}`));
+    initialGummies = [];
+    totalGummies = 0;
+    for (let y = 0; y < ROWS; y += 1) {
+      const row = [];
+      for (let x = 0; x < COLS; x += 1) {
+        const has = MAZE[y][x] === "." && !blocked.has(`${x},${y}`);
+        row.push(has);
+        if (has) totalGummies += 1;
+      }
+      initialGummies.push(row);
+    }
+
+    // 随关卡推进，小怪更快、墙形环路更少，越往后越难
+    ghostSpeed = Math.min(
+      CONFIG.PLAYER_SPEED - 0.5,
+      CONFIG.GHOST_SPEED + (level - 1) * CONFIG.GHOST_SPEED_STEP
+    );
+
+    return totalGummies;
+  }
+
+  function pickFloor(preferred) {
+    if (canWalk(preferred.x, preferred.y)) return { x: preferred.x, y: preferred.y };
+    let best = { x: Math.floor(COLS / 2), y: 1 };
+    let bestD = Infinity;
+    for (let y = 0; y < ROWS; y += 1) {
+      for (let x = 0; x < COLS; x += 1) {
+        if (MAZE[y][x] !== ".") continue;
+        const d = Math.abs(x - preferred.x) + Math.abs(y - preferred.y);
+        if (d < bestD) {
+          bestD = d;
+          best = { x, y };
+        }
+      }
+    }
+    return best;
+  }
+
+  /* ============================================================
+     6. 绘制像素素材（全部程序生成，不加载任何图片）
+     ============================================================ */
+  function makeSpriteCanvas() {
+    const sprite = document.createElement("canvas");
+    sprite.width = SPRITE_SIZE;
+    sprite.height = SPRITE_SIZE;
+    const spriteCtx = sprite.getContext("2d");
+    spriteCtx.imageSmoothingEnabled = false;
+    return { sprite, spriteCtx };
+  }
+
+  function px(spriteCtx, x, y, w, h, color) {
+    spriteCtx.fillStyle = color;
+    spriteCtx.fillRect(x, y, w, h);
+  }
+
+  // 逐像素画圆，避免抗锯齿，保持像素颗粒
+  function pixelCircle(spriteCtx, cx, cy, radius, color) {
+    spriteCtx.fillStyle = color;
+    for (let y = 0; y < SPRITE_SIZE; y += 1) {
+      for (let x = 0; x < SPRITE_SIZE; x += 1) {
+        const dx = x + 0.5 - cx;
+        const dy = y + 0.5 - cy;
+        if (dx * dx + dy * dy <= radius * radius) {
+          spriteCtx.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+  }
+
+  // 逐像素画椭圆，用来画官娃的扁圆大头、身子和大眼珠
+  function pixelEllipse(spriteCtx, cx, cy, rx, ry, color) {
+    spriteCtx.fillStyle = color;
+    for (let y = 0; y < SPRITE_SIZE; y += 1) {
+      for (let x = 0; x < SPRITE_SIZE; x += 1) {
+        const dx = (x + 0.5 - cx) / rx;
+        const dy = (y + 0.5 - cy) / ry;
+        if (dx * dx + dy * dy <= 1) {
+          spriteCtx.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+  }
+
+  function nameOfDir(dir) {
+    if (dir.x === 1) return "right";
+    if (dir.x === -1) return "left";
+    if (dir.y === -1) return "up";
+    return "down";
+  }
+
+  /* ============================================================
+     6A. 主角像素图（在线像素画板画的原稿，逐格还原）
+     ------------------------------------------------------------
+     ART_ROWS 每行一格，'.' 表示透明，其余字母对应 ART_COLORS。
+     K 是补上的轮廓色，避免奶黄身体在浅色迷宫上看不清楚。
+     想换形象：在画板重画后导出矩阵，替换这里即可。
+     ============================================================ */
+  const ART_COLORS = {
+    K: "#5c5347",
+    A: "#bddbfc",
+    B: "#f4ebd4",
+    C: "#fdfdfd",
+    D: "#8754b2",
+    G: "#fddbe6",
+    J: "#a9bfdd"
+  };
+
+  const ART_ROWS = [
+    "..........KK.........",
+    ".......KKKAAKKK......",
+    "....KKKAAAAAAAAK.....",
+    "...KAAAAAAAAAAAAK....",
+    "..KAAAAAAAAAAAAAAK...",
+    ".KAAAAAAAAAAAAAAAK...",
+    ".KAAAAAAAAAAAAAAAKK..",
+    "KAAAAAAAAAAAAAABBBBK.",
+    "KAAAAAAAAAAABBBBBBBK.",
+    "KACAAAAAAABBBBBBBBBK.",
+    "KAAAAAAABBBBBBBBBBBK.",
+    "KAAAAABBDBBBBBDBBBBK.",
+    "KAAABBBBDBBGBBDBBBBK.",
+    "KAAKBBBBBBBBBBBBBBBK.",
+    "KAAKBBBBBBBBBBBBBBBK.",
+    ".KK.KBBBBBBBBBBBBBBK.",
+    "...KKBBCCCCCCCCCBBKK.",
+    ".KKBBBBBCCCCCCCBBBBBK",
+    "KBBBBBBBBCCCCCBBBBBBK",
+    ".KKBBBBBBBBBBBBBBBBBK",
+    "...KBBBBBBBBBBBBBBBK.",
+    "....KKKJJJBBBBJJKKK..",
+    "......KAAAJJJJAAK....",
+    "......KAAAAJAAAAK....",
+    "......KJJJJKJJJJK....",
+    ".......KKKK.KKKK....."
+  ];
+  const ART_W = 21;
+  const ART_H = 26;
+
+  // 按形象实际大小建画布，四周不留透明边，贴到迷宫里才能画得更大
+  // 把画板矩阵贴成像素图；朝左时水平镜像
+  function makeChickSprite(direction, frame) {
+    const sprite = document.createElement("canvas");
+    sprite.width = ART_W;
+    sprite.height = ART_H;
+    const spriteCtx = sprite.getContext("2d");
+    spriteCtx.imageSmoothingEnabled = false;
+    const mirror = direction === "left";
+
+    for (let y = 0; y < ART_H; y += 1) {
+      const row = ART_ROWS[y] || "";
+      for (let x = 0; x < ART_W; x += 1) {
+        const key = row[x];
+        if (!key || key === ".") continue;
+        const color = ART_COLORS[key];
+        if (!color) continue;
+        const sx = mirror ? ART_W - 1 - x : x;
+        px(spriteCtx, sx, y, 1, 1, color);
+      }
+    }
+
+    return sprite;
+  }
+  function makeGhostSprite(direction, frame) {
+    const { sprite, spriteCtx } = makeSpriteCanvas();
+
+    // 圆形身体
+    pixelCircle(spriteCtx, 16, 15.5, 12.8, COLORS.ghostEdge);
+    pixelCircle(spriteCtx, 16, 15.5, 11.4, COLORS.ghost);
+
+    // 两只小脚，第二帧换一下位置
+    const footY = frame === 1 ? 26 : 25;
+    px(spriteCtx, 6, footY, 6, 5, COLORS.ghostEdge);
+    px(spriteCtx, 7, footY + 1, 4, 3, COLORS.ghost);
+    px(spriteCtx, 20, footY, 6, 5, COLORS.ghostEdge);
+    px(spriteCtx, 21, footY + 1, 4, 3, COLORS.ghost);
+
+    // 高光
+    px(spriteCtx, 8, 6, 4, 4, COLORS.ghostLight);
+    px(spriteCtx, 8, 10, 1, 2, COLORS.ghostLight);
+
+    // 眼睛
+    px(spriteCtx, 9, 12, 5, 6, COLORS.eyeWhite);
+    px(spriteCtx, 18, 12, 5, 6, COLORS.eyeWhite);
+    let pupilX = 9;
+    let pupilY = 13;
+    if (direction === "right") pupilX = 10;
+    if (direction === "up") pupilY = 12;
+    if (direction === "down") pupilY = 14;
+    px(spriteCtx, pupilX + 1, pupilY, 3, 4, COLORS.ghostPupil);
+    px(spriteCtx, pupilX + 10, pupilY, 3, 4, COLORS.ghostPupil);
+
+    // 一张小嘴
+    px(spriteCtx, 15, 22, 2, 2, COLORS.ghostEdge);
+
+    return sprite;
+  }
+
+  const GUMMY_ART = [
+    ".oo..oo.",
+    "oLLooLLo",
+    "oLLLLLLo",
+    "oLhLLhLo",
+    "oLLLLLLo",
+    "oLLLLLLo",
+    ".oLLLLo.",
+    "..oooo.."
+  ];
+
+  function makeGummySprite() {
+    const sprite = document.createElement("canvas");
+    sprite.width = 8;
+    sprite.height = 8;
+    const spriteCtx = sprite.getContext("2d");
+    const palette = {
+      o: COLORS.gummyDark,
+      L: COLORS.gummy,
+      h: COLORS.gummyLight
+    };
+    GUMMY_ART.forEach((row, y) => {
+      for (let x = 0; x < row.length; x += 1) {
+        const key = row[x];
+        if (palette[key]) {
+          spriteCtx.fillStyle = palette[key];
+          spriteCtx.fillRect(x, y, 1, 1);
+        }
+      }
+    });
+    return sprite;
+  }
+
+  // 每个方向两帧，预先画好，游戏循环里只做贴图
+  const chickSprites = {};
+  const ghostSprites = {};
+  DIR_NAMES.forEach((dir) => {
+    const key = nameOfDir(dir);
+    chickSprites[key] = [makeChickSprite(key, 0), makeChickSprite(key, 1)];
+    ghostSprites[key] = [makeGhostSprite(key, 0), makeGhostSprite(key, 1)];
+  });
+  const gummySprite = makeGummySprite();
+
+  /* ============================================================
+     7. 游戏状态与实体
+     ============================================================ */
+  let player = null;
+  let ghosts = [];
+  let gummies = [];
+  let gummiesLeft = 0;
+  let score = 0;
+  let eatenTotal = 0;
+  let level = 1;
+  let ghostSpeed = CONFIG.GHOST_SPEED;
+  let clearClock = 0;
+  let state = STATE.READY;
+  let animationClock = 0;
+  let lastFrameTime = performance.now();
+
+  const staticCanvas = document.createElement("canvas");
+  staticCanvas.width = WIDTH;
+  staticCanvas.height = HEIGHT;
+  const staticCtx = staticCanvas.getContext("2d");
+  staticCtx.imageSmoothingEnabled = false;
+
+  function createEntity(cell) {
+    return {
+      cell: { x: cell.x, y: cell.y },
+      next: { x: cell.x, y: cell.y },
+      progress: 1,
+      moving: false,
+      dir: { x: 0, y: 0 },
+      desired: { x: 0, y: 0 },
+      facing: "down",
+      spawnDir: null
+    };
+  }
+
+  function sameDir(a, b) {
+    return a.x === b.x && a.y === b.y;
+  }
+
+  function isOpposite(a, b) {
+    return a.x === -b.x && a.y === -b.y && (a.x !== 0 || a.y !== 0);
+  }
+
+  function beginMove(entity, dir) {
+    if (!canWalkDir(entity.cell, dir)) return false;
+    entity.dir = { x: dir.x, y: dir.y };
+    entity.next = {
+      x: entity.cell.x + dir.x,
+      y: entity.cell.y + dir.y
+    };
+    entity.progress = 0;
+    entity.moving = true;
+    entity.facing = nameOfDir(dir);
+    return true;
+  }
+
+  function entityPosition(entity) {
+    if (!entity.moving) {
+      return { x: entity.cell.x + 0.5, y: entity.cell.y + 0.5 };
+    }
+    return {
+      x: entity.cell.x + 0.5 + (entity.next.x - entity.cell.x) * entity.progress,
+      y: entity.cell.y + 0.5 + (entity.next.y - entity.cell.y) * entity.progress
+    };
+  }
+
+  // 一格一格推进；走完一格后才真正进入下一格，转向判定稳定可靠
+  function advanceEntity(entity, distance, decideNext, onArrive) {
+    let remaining = distance;
+    let guard = 0;
+
+    while (remaining > 0.000001 && guard < 8) {
+      guard += 1;
+
+      if (!entity.moving) {
+        const nextDir = decideNext(entity);
+        if (!nextDir) break;
+        if (!beginMove(entity, nextDir)) break;
+      }
+
+      const left = 1 - entity.progress;
+      if (remaining < left) {
+        entity.progress += remaining;
+        remaining = 0;
+      } else {
+        remaining -= left;
+        entity.progress = 1;
+        entity.cell.x = entity.next.x;
+        entity.cell.y = entity.next.y;
+        entity.moving = false;
+
+        if (onArrive) onArrive(entity);
+        if (state !== STATE.RUNNING) break;
+      }
+    }
+  }
+
+  function choosePlayerNext(entity) {
+    const candidates = [entity.desired, entity.dir];
+    for (let i = 0; i < candidates.length; i += 1) {
+      const dir = candidates[i];
+      if ((dir.x || dir.y) && canWalkDir(entity.cell, dir)) {
+        return dir;
+      }
+    }
+    return null;
+  }
+
+  function chooseGhostNext(ghost) {
+    const options = DIR_LIST.filter((dir) => canWalkDir(ghost.cell, dir));
+    if (!options.length) return null;
+
+    const reverse = { x: -ghost.dir.x, y: -ghost.dir.y };
+    const nonReverse = options.filter((dir) => !sameDir(dir, reverse));
+    const pool = nonReverse.length ? nonReverse : options;
+    const forward = pool.find((dir) => sameDir(dir, ghost.dir));
+
+    // 大部分时候直行，路口再随机转弯；不会无缘无故掉头
+    if (forward && Math.random() < CONFIG.GHOST_STRAIGHT_CHANCE) {
+      return forward;
+    }
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function chooseGhostSpawnDir(spawn, index) {
+    const orders = [
+      ["up", "down", "left", "right"],
+      ["down", "left", "right", "up"],
+      ["left", "right", "up", "down"],
+      ["right", "left", "down", "up"]
+    ];
+    const order = orders[index % orders.length];
+    for (let i = 0; i < order.length; i += 1) {
+      const dir = DIR[order[i]];
+      if (canWalkDir(spawn, dir)) return dir;
+    }
+    return null;
+  }
+
+  /* ============================================================
+     8. 静态迷宫层：墙、软糖
+     ============================================================ */
+  function drawWalls(targetCtx) {
+    // 先铺满墙体颜色，再只给“临空”的边画高光和阴影
+    for (let y = 0; y < ROWS; y += 1) {
+      for (let x = 0; x < COLS; x += 1) {
+        if (!isWall(x, y)) continue;
+        targetCtx.fillStyle = COLORS.wall;
+        targetCtx.fillRect(x * CONFIG.TILE, y * CONFIG.TILE, CONFIG.TILE, CONFIG.TILE);
+      }
+    }
+
+    for (let y = 0; y < ROWS; y += 1) {
+      for (let x = 0; x < COLS; x += 1) {
+        if (!isWall(x, y)) continue;
+        const px0 = x * CONFIG.TILE;
+        const py0 = y * CONFIG.TILE;
+        const t = CONFIG.TILE;
+
+        if (!isWall(x, y - 1)) {
+          targetCtx.fillStyle = COLORS.wallEdge;
+          targetCtx.fillRect(px0, py0, t, 1);
+          targetCtx.fillStyle = COLORS.wallHighlight;
+          targetCtx.fillRect(px0, py0 + 1, t, 2);
+        }
+        if (!isWall(x, y + 1)) {
+          targetCtx.fillStyle = COLORS.wallShadow;
+          targetCtx.fillRect(px0, py0 + t - 3, t, 2);
+          targetCtx.fillStyle = COLORS.wallEdge;
+          targetCtx.fillRect(px0, py0 + t - 1, t, 1);
+        }
+        if (!isWall(x - 1, y)) {
+          targetCtx.fillStyle = COLORS.wallEdge;
+          targetCtx.fillRect(px0, py0, 1, t);
+          targetCtx.fillStyle = COLORS.wallHighlight;
+          targetCtx.fillRect(px0 + 1, py0, 2, t);
+        }
+        if (!isWall(x + 1, y)) {
+          targetCtx.fillStyle = COLORS.wallShadow;
+          targetCtx.fillRect(px0 + t - 3, py0, 2, t);
+          targetCtx.fillStyle = COLORS.wallEdge;
+          targetCtx.fillRect(px0 + t - 1, py0, 1, t);
+        }
+      }
+    }
+  }
+
+  function drawGummy(targetCtx, x, y) {
+    // 软糖原图 8×8，按整数倍放大才不会糊
+    const size = 8 * Math.max(2, Math.round((CONFIG.TILE * 0.62) / 8));
+    const drawX = x * CONFIG.TILE + (CONFIG.TILE - size) / 2;
+    const drawY = y * CONFIG.TILE + (CONFIG.TILE - size) / 2;
+    targetCtx.drawImage(gummySprite, Math.round(drawX), Math.round(drawY), size, size);
+  }
+
+  function buildStaticLayer() {
+    staticCtx.imageSmoothingEnabled = false;
+    staticCtx.fillStyle = COLORS.board;
+    staticCtx.fillRect(0, 0, WIDTH, HEIGHT);
+    drawWalls(staticCtx);
+
+    for (let y = 0; y < ROWS; y += 1) {
+      for (let x = 0; x < COLS; x += 1) {
+        if (gummies[y][x]) drawGummy(staticCtx, x, y);
+      }
+    }
+  }
+
+  function clearGummyOnStatic(x, y) {
+    // 软糖不会与墙同格，所以直接补上背景色即可
+    staticCtx.fillStyle = COLORS.board;
+    staticCtx.fillRect(x * CONFIG.TILE, y * CONFIG.TILE, CONFIG.TILE, CONFIG.TILE);
+  }
+
+  /* ============================================================
+     9. 计分、开始、结束与重开
+     ============================================================ */
+  function updateScore(animate) {
+    scoreEl.textContent = String(score).padStart(4, "0");
+    if (!animate || REDUCED_MOTION) return;
+    scoreEl.classList.remove("is-bump");
+    void scoreEl.offsetWidth;
+    scoreEl.classList.add("is-bump");
+  }
+
+  function updateLevelHud() {
+    levelEl.textContent = String(level);
+  }
+
+  function eatAt(x, y) {
+    if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return;
+    if (!gummies[y][x]) return;
+
+    gummies[y][x] = false;
+    gummiesLeft -= 1;
+    eatenTotal += 1;
+    score += CONFIG.SCORE_PER_GUMMY;
+    clearGummyOnStatic(x, y);
+    updateScore(true);
+
+    if (gummiesLeft === 0) {
+      clearLevel();
+    }
+  }
+
+  function updateStatus() {
+    if (state === STATE.READY) {
+      const touch = window.matchMedia("(pointer: coarse)").matches;
+      statusEl.textContent = touch
+        ? "点击画面，滑动或点方向键开始"
+        : "点击画面，按方向键 / WASD 开始";
+    } else if (state === STATE.RUNNING) {
+      statusEl.textContent = `第 ${level} 关 · 方向键 / WASD 移动 · 手机可滑动屏幕`;
+    } else if (state === STATE.CLEARING) {
+      statusEl.textContent = "本关清空，正在生成新迷宫…";
+    } else {
+      statusEl.textContent = "点击「重新开始」再来一局";
+    }
+  }
+
+  // 按出生点放好角色，迷宫由 startLevel 事先生成
+  function placeEntities() {
+    player = createEntity(playerSpawn);
+    player.facing = "down";
+
+    ghosts = ghostSpawns.map((spawn, index) => {
+      const ghost = createEntity(spawn);
+      ghost.spawnDir = chooseGhostSpawnDir(spawn, index);
+      if (ghost.spawnDir) {
+        ghost.dir = { x: ghost.spawnDir.x, y: ghost.spawnDir.y };
+        ghost.facing = nameOfDir(ghost.spawnDir);
+      }
+      return ghost;
+    });
+  }
+
+  function startLevel(nextLevel) {
+    level = nextLevel;
+    buildLevel(level);
+    updateLevelHud();
+    gummies = initialGummies.map((row) => row.slice());
+    gummiesLeft = totalGummies;
+    animationClock = 0;
+    placeEntities();
+    buildStaticLayer();
+  }
+
+  function resetGame(options) {
+    const shouldFocus = Boolean(options && options.focus);
+
+    state = STATE.READY;
+    score = 0;
+    eatenTotal = 0;
+    clearClock = 0;
+    clearBanner.hidden = true;
+    scoreEl.classList.remove("is-bump");
+    updateScore(false);
+    startLevel(1);
+
+    overlay.hidden = true;
+    updateStatus();
+    lastFrameTime = performance.now();
+
+    if (shouldFocus) {
+      canvas.focus({ preventScroll: true });
+    }
+  }
+
+  function startRunning() {
+    if (state !== STATE.READY) return;
+    state = STATE.RUNNING;
+    updateStatus();
+
+    // 小怪从自己的出生点开始巡逻
+    ghosts.forEach((ghost) => {
+      if (ghost.spawnDir) {
+        beginMove(ghost, ghost.spawnDir);
+      }
+    });
+  }
+
+  function showOverlay() {
+    overlayKicker.textContent = "GAME OVER";
+    overlayTitle.textContent = "被小怪抓住啦";
+    overlayCopy.textContent = `撑到第 ${level} 关，一共吃掉 ${eatenTotal} 颗软糖。别灰心，再来一次吧。`;
+    finalScoreEl.textContent = String(score);
+    overlay.hidden = false;
+    restartBtn.focus({ preventScroll: true });
+  }
+
+  function endGame() {
+    if (state !== STATE.RUNNING) return;
+    state = STATE.OVER;
+    updateStatus();
+    showOverlay();
+  }
+
+  // 吃光软糖：短暂提示后换一张新迷宫继续，分数与关卡延续
+  function clearLevel() {
+    if (state !== STATE.RUNNING) return;
+    state = STATE.CLEARING;
+    clearClock = 0;
+    score += CONFIG.LEVEL_BONUS;
+    updateScore(true);
+    clearBanner.textContent = `第 ${level} 关完成 · 奖励 ${CONFIG.LEVEL_BONUS} 分`;
+    clearBanner.hidden = false;
+    updateStatus();
+  }
+
+  function advanceAfterClear() {
+    const facing = player.facing;
+    const last = { x: player.dir.x, y: player.dir.y };
+    const want = { x: player.desired.x, y: player.desired.y };
+    // 提示期间新按的方向优先，其次沿用原来的行进方向
+    const go = want.x || want.y ? want : last;
+
+    clearBanner.hidden = true;
+    startLevel(level + 1);
+    state = STATE.RUNNING;
+
+    player.facing = facing;
+    player.desired = want;
+    if (go.x || go.y) {
+      player.dir = go;
+      player.facing = nameOfDir(go);
+      beginMove(player, go);
+    }
+    ghosts.forEach((ghost) => {
+      if (ghost.spawnDir) beginMove(ghost, ghost.spawnDir);
+    });
+    updateStatus();
+  }
+
+  function handleDirection(dir) {
+    if (!dir) return;
+
+    if (state === STATE.READY) {
+      player.desired = { x: dir.x, y: dir.y };
+      player.facing = nameOfDir(dir);
+      startRunning();
+      beginMove(player, dir);
+      return;
+    }
+
+    if (state === STATE.CLEARING) {
+      // 换图提示期间也记下按键意图，新迷宫一出来就按这个方向走
+      player.desired = { x: dir.x, y: dir.y };
+      player.facing = nameOfDir(dir);
+      return;
+    }
+
+    if (state !== STATE.RUNNING) return;
+
+    player.desired = { x: dir.x, y: dir.y };
+    player.facing = nameOfDir(dir);
+
+    if (!player.moving) {
+      beginMove(player, dir);
+      return;
+    }
+
+    // 反方向时立刻掉头，操作更跟手
+    if (isOpposite(player.dir, dir)) {
+      const oldNext = player.next;
+      player.cell = { x: oldNext.x, y: oldNext.y };
+      player.next = { x: player.cell.x + dir.x, y: player.cell.y + dir.y };
+      player.progress = 1 - player.progress;
+      player.dir = { x: dir.x, y: dir.y };
+      player.facing = nameOfDir(dir);
+    }
+  }
+
+  /* ============================================================
+     10. 输入：键盘、滑动、屏幕方向键
+     ============================================================ */
+  function handleKeyDown(event) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+    const dir = KEY_TO_DIR[event.key];
+    if (dir) {
+      event.preventDefault();
+      handleDirection(dir);
+      return;
+    }
+
+    if ((event.key === "Enter" || event.key === "r" || event.key === "R") &&
+        state === STATE.OVER) {
+      event.preventDefault();
+      resetGame({ focus: true });
+    }
+  }
+
+  document.addEventListener("keydown", handleKeyDown);
+
+  // 在画面上滑动：手机和触控板都能用
+  let swipeStart = null;
+  canvas.addEventListener("pointerdown", (event) => {
+    canvas.focus({ preventScroll: true });
+    swipeStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
+  });
+
+  canvas.addEventListener("pointerup", (event) => {
+    if (!swipeStart || event.pointerId !== swipeStart.id) return;
+    const dx = event.clientX - swipeStart.x;
+    const dy = event.clientY - swipeStart.y;
+    swipeStart = null;
+
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) return;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      handleDirection(dx > 0 ? DIR.right : DIR.left);
+    } else {
+      handleDirection(dy > 0 ? DIR.down : DIR.up);
+    }
+  });
+
+  canvas.addEventListener("pointercancel", () => {
+    swipeStart = null;
+  });
+
+  // 屏幕方向键：pointerdown 立即响应；键盘 Tab 激活时用 click 响应
+  touchControls.querySelectorAll("[data-dir]").forEach((button) => {
+    const dirName = button.getAttribute("data-dir");
+    const dir = DIR[dirName];
+    button.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      handleDirection(dir);
+      canvas.focus({ preventScroll: true });
+    });
+    button.addEventListener("click", (event) => {
+      if (event.detail === 0) {
+        handleDirection(dir);
+        canvas.focus({ preventScroll: true });
+      }
+    });
+  });
+
+  restartBtn.addEventListener("click", () => {
+    resetGame({ focus: true });
+  });
+
+  /* ============================================================
+     11. 游戏逻辑更新
+     ============================================================ */
+  function updatePlayer(dt) {
+    advanceEntity(
+      player,
+      CONFIG.PLAYER_SPEED * dt,
+      choosePlayerNext,
+      (entity) => eatAt(entity.cell.x, entity.cell.y)
+    );
+  }
+
+  function updateGhosts(dt) {
+    const distance = ghostSpeed * dt;
+    ghosts.forEach((ghost) => {
+      advanceEntity(ghost, distance, chooseGhostNext, null);
+    });
+  }
+
+  function checkCollision() {
+    const p = entityPosition(player);
+    return ghosts.some((ghost) => {
+      const g = entityPosition(ghost);
+      return Math.hypot(p.x - g.x, p.y - g.y) < CONFIG.HIT_DISTANCE;
+    });
+  }
+
+  /* ============================================================
+     12. Canvas 渲染
+     ============================================================ */
+  function drawSprite(targetCtx, sprite, centerX, centerY, size) {
+    const left = Math.round(centerX - size / 2);
+    const top = Math.round(centerY - size / 2);
+    targetCtx.drawImage(sprite, left, top, size, size);
+  }
+
+  function drawShadow(centerX, centerY, width) {
+    ctx.fillStyle = "rgba(112, 101, 84, 0.08)";
+    ctx.fillRect(Math.round(centerX - width / 2), Math.round(centerY + CONFIG.TILE * 0.36), width, 2);
+  }
+
+  function drawPlayer() {
+    const pos = entityPosition(player);
+    const centerX = pos.x * CONFIG.TILE;
+    const centerY = pos.y * CONFIG.TILE;
+    const moving = player.moving && state === STATE.RUNNING;
+    const frame = moving ? Math.floor(animationClock * 6) % 2 : 0;
+    const bob = moving && !REDUCED_MOTION ? Math.floor(animationClock * 7) % 2 : 0;
+    // 主角画得比格子更高一些，人物更醒目；宽按原稿比例算，避免压扁
+    const h = Math.round(CONFIG.TILE * 1.25);
+    const w = Math.round((h * ART_W) / ART_H);
+    const sprites = chickSprites[player.facing] || chickSprites.down;
+
+    drawShadow(centerX, centerY, Math.round(CONFIG.TILE * 0.62));
+    ctx.drawImage(
+      sprites[frame],
+      Math.round(centerX - w / 2),
+      Math.round(centerY - h / 2 - bob),
+      w,
+      h
+    );
+  }
+
+  function drawGhosts() {
+    const size = SPRITE_SIZE * Math.max(1, Math.round((CONFIG.TILE * 0.94) / SPRITE_SIZE));
+    const shadowW = Math.round(CONFIG.TILE * 0.52);
+    const ordered = ghosts
+      .map((ghost, index) => ({ ghost, index, pos: entityPosition(ghost) }))
+      .sort((a, b) => a.pos.y - b.pos.y);
+
+    ordered.forEach((item) => {
+      const { ghost, pos, index } = item;
+      const centerX = pos.x * CONFIG.TILE;
+      const centerY = pos.y * CONFIG.TILE;
+      const moving = ghost.moving && state === STATE.RUNNING;
+      const frame = moving
+        ? Math.floor(animationClock * 4.5 + index * 0.7) % 2
+        : 0;
+      const bob = moving && !REDUCED_MOTION ? Math.floor(animationClock * 5 + index) % 2 : 0;
+      const sprites = ghostSprites[ghost.facing] || ghostSprites.down;
+
+      drawShadow(centerX, centerY, shadowW);
+      drawSprite(ctx, sprites[frame], centerX, centerY - bob, size);
+    });
+  }
+
+  function render() {
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, WIDTH, HEIGHT);
+    ctx.drawImage(staticCanvas, 0, 0);
+    drawGhosts();
+    drawPlayer();
+  }
+
+  /* ============================================================
+     13. 主循环
+     ============================================================ */
+  function frame(now) {
+    const dt = Math.min((now - lastFrameTime) / 1000, CONFIG.MAX_DT);
+    lastFrameTime = now;
+
+    if (state === STATE.RUNNING) {
+      animationClock += dt;
+      updatePlayer(dt);
+
+      if (state === STATE.RUNNING) {
+        updateGhosts(dt);
+        if (state === STATE.RUNNING && checkCollision()) {
+          endGame();
+        }
+      }
+    } else if (state === STATE.CLEARING) {
+      clearClock += dt;
+      if (clearClock >= CONFIG.CLEAR_PAUSE) {
+        advanceAfterClear();
+      }
+    }
+
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  /* ============================================================
+     14. 初始化
+     ============================================================ */
+  function init() {
+    // 让 CSS 根据地图行列数自动计算画布比例
+    document.documentElement.style.setProperty("--maze-cols", COLS);
+    document.documentElement.style.setProperty("--maze-rows", ROWS);
+
+    canvas.width = WIDTH;
+    canvas.height = HEIGHT;
+    ctx.imageSmoothingEnabled = false;
+
+    // 顶部品牌小图标：按原稿比例缩放到图标框内并居中
+    brandCtx.imageSmoothingEnabled = false;
+    brandCtx.clearRect(0, 0, brandCanvas.width, brandCanvas.height);
+    const brandH = brandCanvas.height;
+    const brandW = Math.round((brandH * ART_W) / ART_H);
+    brandCtx.drawImage(
+      chickSprites.down[0],
+      Math.round((brandCanvas.width - brandW) / 2),
+      0,
+      brandW,
+      brandH
+    );
+
+    // 分数规则文字随配置自动更新
+    ruleEl.textContent = `每关随机生成迷宫 · 吃光软糖进下一关 +${CONFIG.LEVEL_BONUS} 分 · 碰到小怪结束`;
+
+    resetGame({ focus: false });
+    requestAnimationFrame(frame);
+  }
+
+  try {
+    init();
+  } catch (error) {
+    console.error(error);
+    statusEl.textContent = `迷宫配置有误：${error.message}`;
+    statusEl.style.color = "#a34d43";
+  }
+})();
+</script>
+</body>
+</html>
