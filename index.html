@@ -268,10 +268,14 @@
 
   /* ---------- 手机方向键 ---------- */
   .controls {
+    /* 三个尺寸变量统一控制格子、间距与箭头大小，换屏幕改这里就行 */
+    --dpad-size: 48px;
+    --dpad-gap: 6px;
+    --dpad-arrow: 9px;
     display: none;
-    grid-template-columns: repeat(3, 48px);
-    grid-template-rows: repeat(3, 48px);
-    gap: 6px;
+    grid-template-columns: repeat(3, var(--dpad-size));
+    grid-template-rows: repeat(3, var(--dpad-size));
+    gap: var(--dpad-gap);
     margin-top: 2px;
     user-select: none;
     -webkit-user-select: none;
@@ -331,22 +335,22 @@
   }
 
   .tri-up {
-    border-width: 0 7px 9px 7px;
+    border-width: 0 calc(var(--dpad-arrow) * 0.78) var(--dpad-arrow) calc(var(--dpad-arrow) * 0.78);
     border-bottom-color: var(--ink);
   }
 
   .tri-down {
-    border-width: 9px 7px 0 7px;
+    border-width: var(--dpad-arrow) calc(var(--dpad-arrow) * 0.78) 0 calc(var(--dpad-arrow) * 0.78);
     border-top-color: var(--ink);
   }
 
   .tri-left {
-    border-width: 7px 9px 7px 0;
+    border-width: calc(var(--dpad-arrow) * 0.78) var(--dpad-arrow) calc(var(--dpad-arrow) * 0.78) 0;
     border-right-color: var(--ink);
   }
 
   .tri-right {
-    border-width: 7px 0 7px 9px;
+    border-width: calc(var(--dpad-arrow) * 0.78) 0 calc(var(--dpad-arrow) * 0.78) var(--dpad-arrow);
     border-left-color: var(--ink);
   }
 
@@ -469,6 +473,189 @@
     color: var(--ink-soft);
   }
 
+  /* ---------- 玩家名输入 ---------- */
+  .overlay-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+  }
+
+  .overlay-name-label {
+    flex: 0 0 auto;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--ink-soft);
+  }
+
+  .player-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 6px 9px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--board);
+    border: 2px solid var(--line);
+    border-radius: 0;
+    outline: none;
+  }
+
+  .player-input::placeholder {
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+
+  .player-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(231, 161, 95, 0.3);
+  }
+
+  .player-random {
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    font-size: 14px;
+    line-height: 1;
+    background: #f7cf8f;
+    border: 2px solid #b98242;
+    border-radius: 0;
+    box-shadow: 0 3px 0 #c69255;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .player-random:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #c69255;
+  }
+
+  .player-random:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .player-tip {
+    margin: 0;
+    font-size: 9px;
+    letter-spacing: 0.02em;
+    color: var(--ink-soft);
+    text-align: center;
+  }
+
+  /* ---------- 排行榜 ---------- */
+  .board-panel {
+    margin-top: 10px;
+    padding: 8px 10px 10px;
+    background: var(--panel);
+    border: 2px solid var(--line);
+    box-shadow: 0 3px 0 var(--shadow);
+  }
+
+  .board-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 6px;
+    border-bottom: 2px dashed var(--line);
+  }
+
+  .board-title {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    color: var(--ink);
+  }
+
+  .board-status {
+    font-size: 9px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  .board-list {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .board-item {
+    display: grid;
+    grid-template-columns: 28px 1fr auto;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 7px;
+    font-size: 12px;
+    background: var(--board);
+    border-left: 3px solid var(--line);
+  }
+
+  .board-item.is-champion {
+    border-left-color: #d9a441;
+    background: #fdf3dc;
+  }
+
+  .board-item.is-me {
+    border-left-color: var(--accent);
+    background: var(--score-bg);
+  }
+
+  .board-rank {
+    font-size: 11px;
+    font-weight: 900;
+    color: var(--accent-dark);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .board-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .board-score {
+    font-weight: 900;
+    color: var(--accent-dark);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .board-empty {
+    margin: 8px 0 0;
+    font-size: 11px;
+    text-align: center;
+    color: var(--ink-soft);
+  }
+
+  .board-mine {
+    margin: 8px 0 0;
+    padding-top: 6px;
+    border-top: 2px dashed var(--line);
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--ink);
+  }
+
+  .overlay-rank {
+    margin: -6px 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-dark);
+  }
+
   /* ---------- 过关提示条 ---------- */
   .clear-banner {
     position: absolute;
@@ -503,6 +690,10 @@
   @media (max-width: 820px), (pointer: coarse) {
     .controls {
       display: grid;
+      /* 手机端按键放大：格子 64px、间距 10px，拇指不容易误触 */
+      --dpad-size: 64px;
+      --dpad-gap: 10px;
+      --dpad-arrow: 12px;
     }
 
     .key-hint {
@@ -510,7 +701,30 @@
     }
 
     .board-frame {
-      width: min(100%, calc((100dvh - 300px) * var(--maze-cols) / var(--maze-rows)), 600px);
+      /* 方向键放大后要多留高度：64px×3 格 + 间距，300px 已经不够 */
+      width: min(100%, calc((100dvh - 360px) * var(--maze-cols) / var(--maze-rows)), 600px);
+      order: 1;
+    }
+
+    /* 手机上竖排会把方向键推到屏幕外，改成：画面 → 方向键 → 其余面板 */
+    .game {
+      gap: 10px;
+    }
+
+    .controls {
+      order: 2;
+    }
+
+    .game-info {
+      order: 3;
+    }
+
+    .player-panel {
+      order: 4;
+    }
+
+    .board-panel {
+      order: 5;
     }
   }
 
@@ -567,9 +781,9 @@
     }
 
     .controls {
-      grid-template-columns: repeat(3, 46px);
-      grid-template-rows: repeat(3, 46px);
-      gap: 5px;
+      --dpad-size: 58px;
+      --dpad-gap: 8px;
+      --dpad-arrow: 11px;
     }
 
     .overlay-title {
@@ -579,8 +793,9 @@
 
   @media (max-width: 350px) {
     .controls {
-      grid-template-columns: repeat(3, 42px);
-      grid-template-rows: repeat(3, 42px);
+      --dpad-size: 54px;
+      --dpad-gap: 7px;
+      --dpad-arrow: 10px;
     }
 
     .brand h1 {
@@ -652,6 +867,7 @@
       height: calc(100dvh - 82px);
       max-width: none;
       flex: 0 0 auto;
+      order: 1;
     }
 
     .game-info,
@@ -659,13 +875,20 @@
       display: none;
     }
 
+    /* 横屏高度紧张，昵称与排行榜面板先让位给游戏画面 */
+    .player-panel,
+    .board-panel {
+      display: none;
+    }
+
     .controls {
       display: grid;
-      grid-template-columns: repeat(3, 42px);
-      grid-template-rows: repeat(3, 42px);
-      gap: 5px;
+      --dpad-size: 58px;
+      --dpad-gap: 8px;
+      --dpad-arrow: 11px;
       margin: 0;
       flex: 0 0 auto;
+      order: 2;
     }
 
     .overlay-card {
@@ -733,6 +956,20 @@
           <h2 class="overlay-title" id="overlayTitle">被小怪抓住啦</h2>
           <p class="overlay-copy" id="overlayCopy">别灰心，再来一次吧。</p>
           <p class="overlay-score">本局得分 <strong class="final-score" id="finalScore">0</strong></p>
+          <div class="overlay-name-row">
+            <label class="overlay-name-label" for="nameInput">昵称</label>
+            <input
+              class="player-input"
+              id="nameInput"
+              type="text"
+              maxlength="12"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="留空自动生成"
+            >
+            <button type="button" class="player-random" id="randomNameBtn" title="随机换一个昵称" aria-label="随机换一个昵称">🎲</button>
+          </div>
+          <p class="overlay-rank" id="finalRank" hidden></p>
           <button type="button" class="btn-restart" id="restartBtn">重新开始</button>
           <p class="overlay-tip">按 Enter / R 也可以重开</p>
         </div>
@@ -744,6 +981,20 @@
       <p class="status" id="statusLine" aria-live="polite">点击画面，按方向键开始</p>
       <p class="rule" id="ruleLine">吃完所有软糖获胜 · 碰到小怪游戏结束</p>
     </div>
+
+    <section class="player-panel" aria-label="玩家昵称">
+      <p class="player-tip">不填昵称就用「贝果」+ 随机数字 · 最高分会保留在本榜</p>
+    </section>
+
+    <section class="board-panel" aria-label="排行榜">
+      <div class="board-head">
+        <h2 class="board-title">排行榜 / TOP 10</h2>
+        <span class="board-status" id="boardStatus">加载中…</span>
+      </div>
+      <ol class="board-list" id="boardList"></ol>
+      <p class="board-empty" id="boardEmpty" hidden>还没有人上榜，来当第一个！</p>
+      <p class="board-mine" id="boardMine" hidden></p>
+    </section>
 
     <div class="controls" id="touchControls" aria-label="方向控制">
       <button type="button" class="dpad-btn up" data-dir="up" aria-label="向上">
@@ -765,6 +1016,7 @@
   </main>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
   "use strict";
@@ -972,6 +1224,13 @@
   const restartBtn = document.getElementById("restartBtn");
   const touchControls = document.getElementById("touchControls");
   const clearBanner = document.getElementById("clearBanner");
+  const nameInput = document.getElementById("nameInput");
+  const randomNameBtn = document.getElementById("randomNameBtn");
+  const boardList = document.getElementById("boardList");
+  const boardEmpty = document.getElementById("boardEmpty");
+  const boardMine = document.getElementById("boardMine");
+  const boardStatus = document.getElementById("boardStatus");
+  const finalRankEl = document.getElementById("finalRank");
 
   /* ============================================================
      5. 按关卡构建地图
@@ -1606,6 +1865,7 @@
     startLevel(1);
 
     overlay.hidden = true;
+    finalRankEl.hidden = true;
     updateStatus();
     lastFrameTime = performance.now();
 
@@ -1632,6 +1892,8 @@
     overlayTitle.textContent = "被小怪抓住啦";
     overlayCopy.textContent = `撑到第 ${level} 关，一共吃掉 ${eatenTotal} 颗软糖。别灰心，再来一次吧。`;
     finalScoreEl.textContent = String(score);
+    // 弹层里可以改昵称，改完立刻回填，后续提交用新名字
+    nameInput.value = playerName;
     overlay.hidden = false;
     restartBtn.focus({ preventScroll: true });
   }
@@ -1641,6 +1903,7 @@
     state = STATE.OVER;
     updateStatus();
     showOverlay();
+    submitScore(score, level);
   }
 
   // 吃光软糖：短暂提示后换一张新迷宫继续，分数与关卡延续
@@ -1719,7 +1982,291 @@
   }
 
   /* ============================================================
-     10. 输入：键盘、滑动、屏幕方向键
+     10. 排行榜：最高分记录与排名
+     ------------------------------------------------------------
+     后端用 Supabase（PostgREST + 两个 RPC 函数）：
+       - submit_score(player_id, name, score, level)
+         同一人只保留最高分，并返回当前名次。
+       - get_leaderboard(limit)
+         返回前 N 名，按分数降序、同分按达成时间升序。
+     前端只用 supabase-js 的 CDN 版本；断网时排行榜自动降级为
+     本地记录，游戏本身照常可玩。
+     ============================================================ */
+
+  const LB_CONFIG = {
+    url: "SUPABASE_URL_PLACEHOLDER",
+    anonKey: "SUPABASE_ANON_KEY_PLACEHOLDER",
+    storageKey: "chidouren.player.v1",
+    topCount: 10
+  };
+
+  const BAGEL_PREFIX = "贝果";
+
+  let supabaseClient = null;
+  let playerId = "";
+  let playerName = "";
+  let bestScore = 0;
+  let lastPlayedScore = 0;
+  let lastPlayedLevel = 0;
+
+  // 生成本地唯一 id：同一台设备上的同一个玩家
+  function makePlayerId() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") {
+      return window.crypto.randomUUID();
+    }
+    return "p-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+  }
+
+  // 没填昵称时用「贝果」+ 随机数字，例如 贝果4827
+  function randomName() {
+    let suffix = "";
+    for (let i = 0; i < 4; i += 1) {
+      suffix += Math.floor(Math.random() * 10);
+    }
+    return BAGEL_PREFIX + suffix;
+  }
+
+  // 昵称去空白、限长；空的话退回自动生成的
+  function normalizeName(raw) {
+    const text = String(raw == null ? "" : raw).trim().slice(0, 12);
+    return text || randomName();
+  }
+
+  function loadLocalPlayer() {
+    let stored = null;
+    try {
+      stored = JSON.parse(window.localStorage.getItem(LB_CONFIG.storageKey) || "null");
+    } catch (error) {
+      stored = null;
+    }
+
+    playerId = stored && stored.id ? stored.id : makePlayerId();
+    playerName = stored && stored.name ? stored.name : randomName();
+    bestScore = stored && typeof stored.best === "number" ? stored.best : 0;
+
+    nameInput.value = playerName;
+    saveLocalPlayer();
+  }
+
+  function saveLocalPlayer() {
+    try {
+      window.localStorage.setItem(
+        LB_CONFIG.storageKey,
+        JSON.stringify({ id: playerId, name: playerName, best: bestScore })
+      );
+    } catch (error) {
+      // 隐私模式下 localStorage 可能不可用，忽略即可
+    }
+  }
+
+  function setBoardStatus(text) {
+    boardStatus.textContent = text;
+  }
+
+  // 拉取排行榜并渲染
+  async function refreshLeaderboard() {
+    if (!supabaseClient) {
+      setBoardStatus("离线模式");
+      renderLocalBoard();
+      return;
+    }
+
+    try {
+      const { data, error } = await supabaseClient.rpc("get_leaderboard", {
+        p_limit: LB_CONFIG.topCount
+      });
+      if (error) throw error;
+
+      renderBoard(Array.isArray(data) ? data : []);
+      setBoardStatus("已更新");
+    } catch (error) {
+      setBoardStatus("同步失败");
+      renderLocalBoard();
+    }
+  }
+
+  function renderBoard(rows) {
+    boardList.innerHTML = "";
+
+    if (!rows.length) {
+      boardEmpty.hidden = false;
+      boardMine.hidden = true;
+      return;
+    }
+    boardEmpty.hidden = true;
+
+    rows.forEach((row) => {
+      const item = document.createElement("li");
+      item.className = "board-item";
+      if (row.rank === 1) item.classList.add("is-champion");
+      if (row.player_id === playerId) item.classList.add("is-me");
+
+      const rank = document.createElement("span");
+      rank.className = "board-rank";
+      rank.textContent = "#" + row.rank;
+
+      const name = document.createElement("span");
+      name.className = "board-name";
+      name.textContent = row.name;
+
+      const score = document.createElement("span");
+      score.className = "board-score";
+      score.textContent = String(row.score);
+
+      item.append(rank, name, score);
+      boardList.appendChild(item);
+    });
+
+    // 我自己的名次：榜内就标榜内，榜外就单独提示
+    const mine = rows.find((row) => row.player_id === playerId);
+    if (mine) {
+      boardMine.hidden = false;
+      boardMine.textContent = `我的排名 #${mine.rank} · 最高分 ${mine.score}`;
+    } else if (bestScore > 0) {
+      boardMine.hidden = false;
+      boardMine.textContent = `我的最高分 ${bestScore}（未进前 ${LB_CONFIG.topCount} 名）`;
+    } else {
+      boardMine.hidden = true;
+    }
+  }
+
+  // 网络不可用时的兜底：只显示本地成绩
+  function renderLocalBoard() {
+    boardList.innerHTML = "";
+    if (bestScore <= 0) {
+      boardEmpty.hidden = false;
+      boardMine.hidden = true;
+      return;
+    }
+    boardEmpty.hidden = true;
+
+    const item = document.createElement("li");
+    item.className = "board-item is-me";
+
+    const rank = document.createElement("span");
+    rank.className = "board-rank";
+    rank.textContent = "#1";
+
+    const name = document.createElement("span");
+    name.className = "board-name";
+    name.textContent = playerName;
+
+    const score = document.createElement("span");
+    score.className = "board-score";
+    score.textContent = String(bestScore);
+
+    item.append(rank, name, score);
+    boardList.appendChild(item);
+
+    boardMine.hidden = false;
+    boardMine.textContent = `我的最高分 ${bestScore}（离线，仅本机记录）`;
+  }
+
+  // 一局结束：记录最高分并同步到云端
+  async function submitScore(score, level) {
+    lastPlayedScore = score;
+    lastPlayedLevel = level;
+
+    if (score > bestScore) {
+      bestScore = score;
+      saveLocalPlayer();
+    }
+
+    if (!supabaseClient) {
+      renderLocalBoard();
+      finalRankEl.hidden = false;
+      finalRankEl.textContent = `本机最高分 ${bestScore} · 联网后可上榜`;
+      return null;
+    }
+
+    try {
+      const { data, error } = await supabaseClient.rpc("submit_score", {
+        p_player_id: playerId,
+        p_name: playerName,
+        p_score: score,
+        p_level: level
+      });
+      if (error) throw error;
+
+      const result = data && typeof data === "object" ? data : {};
+      if (typeof result.best_score === "number" && result.best_score > bestScore) {
+        bestScore = result.best_score;
+        saveLocalPlayer();
+      }
+      await refreshLeaderboard();
+
+      // 把名次显示在结束弹层里
+      if (typeof result.rank === "number" && result.rank > 0) {
+        finalRankEl.hidden = false;
+        finalRankEl.textContent = `当前排名第 ${result.rank} 名 · 最高分 ${result.best_score}`;
+      } else {
+        finalRankEl.hidden = true;
+      }
+
+      return result;
+    } catch (error) {
+      setBoardStatus("同步失败");
+      renderLocalBoard();
+      finalRankEl.hidden = true;
+      return null;
+    }
+  }
+
+  function bindNameInput() {
+    // 改名后重新提交一次，让这条成绩用新昵称上报
+    const applyName = (rerun) => {
+      playerName = normalizeName(nameInput.value);
+      nameInput.value = playerName;
+      saveLocalPlayer();
+      refreshLeaderboard();
+      if (rerun && lastPlayedScore > 0) {
+        submitScore(lastPlayedScore, lastPlayedLevel);
+      }
+    };
+
+    nameInput.addEventListener("change", () => applyName(true));
+    nameInput.addEventListener("blur", () => applyName(false));
+
+    randomNameBtn.addEventListener("click", () => {
+      playerName = randomName();
+      nameInput.value = playerName;
+      saveLocalPlayer();
+      refreshLeaderboard();
+      if (lastPlayedScore > 0) {
+        submitScore(lastPlayedScore, lastPlayedLevel);
+      }
+    });
+  }
+
+  // 初始化 Supabase 客户端；没配好地址就退回离线模式
+  async function initLeaderboard() {
+    loadLocalPlayer();
+    bindNameInput();
+
+    const url = LB_CONFIG.url;
+    const key = LB_CONFIG.anonKey;
+    const configured = url && key && !url.includes("PLACEHOLDER") && !key.includes("PLACEHOLDER");
+
+    if (!configured) {
+      setBoardStatus("离线模式");
+      renderLocalBoard();
+      return;
+    }
+
+    try {
+      const { createClient } = await window.supabase.createClient(url, key);
+      supabaseClient = createClient(url, key);
+    } catch (error) {
+      supabaseClient = null;
+      setBoardStatus("离线模式");
+      renderLocalBoard();
+    }
+
+    await refreshLeaderboard();
+  }
+
+  /* ============================================================
+     11. 输入：键盘、滑动、屏幕方向键
      ============================================================ */
   function handleKeyDown(event) {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -1938,6 +2485,9 @@
 
     resetGame({ focus: false });
     requestAnimationFrame(frame);
+
+    // 排行榜异步初始化，不阻塞游戏开跑
+    initLeaderboard();
   }
 
   try {
