@@ -1516,61 +1516,51 @@
   }
 
   /* ============================================================
-     6A. 主角像素图（按 285×441 参考图手工还原）
+     6A. 主角像素图（上一版在线像素画板原稿，逐格还原）
      ------------------------------------------------------------
-     参考图特征：奶黄圆头、大黑眼与白色高光、眼下蓝色小泪痕、
-     粉色腮红、橙色小喙、珊瑚色小靴子，头顶有一撮呆毛。
      ART_ROWS 每行一格，'.' 表示透明，其余字母对应 ART_COLORS。
      想换形象：按同样的字符矩阵替换这里即可。
      ============================================================ */
   const ART_COLORS = {
-    K: "#1f1b16", // 黑色轮廓与眼睛
-    Y: "#fdfba8", // 奶黄身体
-    y: "#f6ee87", // 身体暗部
-    W: "#ffffff", // 眼睛高光
-    E: "#080706", // 眼珠
-    B: "#b9e2f3", // 眼下蓝色泪痕
-    P: "#f9c9d6", // 腮红
-    O: "#ffb36b", // 橙色小喙
-    D: "#e69155", // 喙部阴影
-    R: "#ff9277", // 珊瑚色靴子
-    Q: "#d8705b"  // 靴子阴影
+    K: "#5c5347",
+    A: "#bddbfc",
+    B: "#f4ebd4",
+    C: "#fdfdfd",
+    D: "#8754b2",
+    G: "#fddbe6",
+    J: "#a9bfdd"
   };
 
   const ART_ROWS = [
-    ".......................",
-    "..........KYYK.........",
-    "........KKKYYKK........",
-    "......KKYYYYYYYKK......",
-    ".....KYYYYYYYYYYYK.....",
-    "....KYYYYYYYYYYYYYK....",
-    "...KYYYYYYYYYYYYYYYK...",
-    "..KYYEEEEYYYYYEEEEYYK..",
-    "..KYEWWEEEYYYWWEEEEYK..",
-    "..KYEWWEEEYYYWWEEEEYK..",
-    "..KYEWWEEEYYYWWEEEEYK..",
-    "..KYEEEEEEYYYEEEEEEYK..",
-    "..KYEEEWEEYYYEEWEEEYK..",
-    "..KYEEEEWEYYYEEEWEEYK..",
-    "...KYEEEEYYYYYEEEEYK...",
-    "...KYYEEYOOOOOYEEYYK...",
-    "..BBBYYYYOOOOOYYYYBBB..",
-    "..BBBKKYYYDKDYYYKKBBB..",
-    "...PPPYKKYYYYYKKYPPP...",
-    "....KYYYYKKKKKYYYYK....",
-    "....KYYYYYYYYYYYYYK....",
-    "....KYYYYYYYYYYYYYK....",
-    "....KYYYYYYYYYYYYYK....",
-    "....KYYYYYYYYYYYYYK....",
-    "....KYYOOOYYYOOOYYK....",
-    ".....KYOOOYYYOOOYK.....",
-    ".....KKKKKKYKKKKKK.....",
-    ".....KRQRRKyKRQRRK.....",
-    ".....KRRQRKYKRRQRK.....",
-    ".....KKKKKKKKKKKKK....."
+    "..........KK.........",
+    ".......KKKAAKKK......",
+    "....KKKAAAAAAAAK.....",
+    "...KAAAAAAAAAAAAK....",
+    "..KAAAAAAAAAAAAAAK...",
+    ".KAAAAAAAAAAAAAAAK...",
+    ".KAAAAAAAAAAAAAAAKK..",
+    "KAAAAAAAAAAAAAABBBBK.",
+    "KAAAAAAAAAAABBBBBBBK.",
+    "KACAAAAAAABBBBBBBBBK.",
+    "KAAAAAAABBBBBBBBBBBK.",
+    "KAAAAABBDBBBBBDBBBBK.",
+    "KAAABBBBDBBGBBDBBBBK.",
+    "KAAKBBBBBBBBBBBBBBBK.",
+    "KAAKBBBBBBBBBBBBBBBK.",
+    ".KK.KBBBBBBBBBBBBBBK.",
+    "...KKBBCCCCCCCCCBBKK.",
+    ".KKBBBBBCCCCCCCBBBBBK",
+    "KBBBBBBBBCCCCCBBBBBBK",
+    ".KKBBBBBBBBBBBBBBBBBK",
+    "...KBBBBBBBBBBBBBBBK.",
+    "....KKKJJJBBBBJJKKK..",
+    "......KAAAJJJJAAK....",
+    "......KAAAAJAAAAK....",
+    "......KJJJJKJJJJK....",
+    ".......KKKK.KKKK....."
   ];
-  const ART_W = 23;
-  const ART_H = 30;
+  const ART_W = 21;
+  const ART_H = 26;
 
   // 按形象实际大小建画布，四周不留透明边，贴到迷宫里才能画得更大
   // 把画板矩阵贴成像素图；朝左时水平镜像
