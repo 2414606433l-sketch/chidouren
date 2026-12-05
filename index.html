@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f1e6">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <link rel="icon" href="data:,">
 <title>率儿的软糖挑战</title>
 <style>
@@ -686,6 +687,53 @@
     to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   }
 
+  /* ---------- 启动失败 / 未开启 JS 提示 ---------- */
+  .boot-message {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(253, 250, 242, 0.96);
+  }
+
+  .boot-message[hidden] {
+    display: none !important;
+  }
+
+  .boot-message-card {
+    width: min(100%, 320px);
+    padding: 16px 14px;
+    text-align: center;
+    line-height: 1.7;
+    color: var(--ink);
+    background: var(--panel);
+    border: 2px solid var(--line);
+    box-shadow: 0 4px 0 var(--shadow);
+  }
+
+  .boot-message-card strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    color: #a34d43;
+  }
+
+  .boot-message-card p {
+    margin: 4px 0 0;
+    font-size: 11px;
+    color: var(--ink-soft);
+    word-break: break-word;
+  }
+
+  .boot-message-tip {
+    padding-top: 6px;
+    border-top: 2px dashed var(--line);
+  }
+
   /* ---------- 窄屏与触屏 ---------- */
   @media (max-width: 820px), (pointer: coarse) {
     .controls {
@@ -975,6 +1023,21 @@
         </div>
       </div>
       <p class="clear-banner" id="clearBanner" hidden></p>
+      <div class="boot-message" id="bootError" hidden>
+        <div class="boot-message-card">
+          <strong>游戏没有成功启动</strong>
+          <p id="bootErrorText">请刷新页面后重试。</p>
+          <p class="boot-message-tip">如果是在微信 / QQ 等内置浏览器中，请点右上角「在浏览器打开」再试一次。</p>
+        </div>
+      </div>
+      <noscript>
+        <div class="boot-message">
+          <div class="boot-message-card">
+            <strong>需要开启 JavaScript</strong>
+            <p>这是一个网页小游戏，请允许浏览器运行 JavaScript 后刷新页面。</p>
+          </div>
+        </div>
+      </noscript>
     </div>
 
     <div class="game-info">
@@ -1015,6 +1078,44 @@
     <p class="key-hint">提示：先点击画面，键盘方向键才会响应</p>
   </main>
 </div>
+
+<!-- 启动失败时给出可见提示，避免手机端只剩一块空白画面 -->
+<script>
+(function () {
+  "use strict";
+
+  function showBootError(message) {
+    var box = document.getElementById("bootError");
+    var text = document.getElementById("bootErrorText");
+    var status = document.getElementById("statusLine");
+
+    if (text && message) {
+      text.textContent = message;
+    }
+    if (box) {
+      box.hidden = false;
+    }
+    if (status) {
+      status.textContent = "游戏加载失败，请刷新重试";
+      status.style.color = "#a34d43";
+    }
+  }
+
+  window.__showBootError = showBootError;
+
+  window.addEventListener("error", function (event) {
+    if (!event || !event.message) return;
+    showBootError("错误信息：" + event.message);
+  });
+
+  window.addEventListener("unhandledrejection", function (event) {
+    // 排行榜请求等异步任务失败不应挡住游戏，只在控制台留下记录
+    if (window.console && console.warn) {
+      console.warn("异步任务失败：", event.reason);
+    }
+  });
+})();
+</script>
 
 <script>
 (() => {
@@ -1415,52 +1516,61 @@
   }
 
   /* ============================================================
-     6A. 主角像素图（在线像素画板画的原稿，逐格还原）
+     6A. 主角像素图（按 285×441 参考图手工还原）
      ------------------------------------------------------------
+     参考图特征：奶黄圆头、大黑眼与白色高光、眼下蓝色小泪痕、
+     粉色腮红、橙色小喙、珊瑚色小靴子，头顶有一撮呆毛。
      ART_ROWS 每行一格，'.' 表示透明，其余字母对应 ART_COLORS。
-     K 是补上的轮廓色，避免奶黄身体在浅色迷宫上看不清楚。
-     想换形象：在画板重画后导出矩阵，替换这里即可。
+     想换形象：按同样的字符矩阵替换这里即可。
      ============================================================ */
   const ART_COLORS = {
-    K: "#5c5347",
-    A: "#bddbfc",
-    B: "#f4ebd4",
-    C: "#fdfdfd",
-    D: "#8754b2",
-    G: "#fddbe6",
-    J: "#a9bfdd"
+    K: "#1f1b16", // 黑色轮廓与眼睛
+    Y: "#fdfba8", // 奶黄身体
+    y: "#f6ee87", // 身体暗部
+    W: "#ffffff", // 眼睛高光
+    E: "#080706", // 眼珠
+    B: "#b9e2f3", // 眼下蓝色泪痕
+    P: "#f9c9d6", // 腮红
+    O: "#ffb36b", // 橙色小喙
+    D: "#e69155", // 喙部阴影
+    R: "#ff9277", // 珊瑚色靴子
+    Q: "#d8705b"  // 靴子阴影
   };
 
   const ART_ROWS = [
-    "..........KK.........",
-    ".......KKKAAKKK......",
-    "....KKKAAAAAAAAK.....",
-    "...KAAAAAAAAAAAAK....",
-    "..KAAAAAAAAAAAAAAK...",
-    ".KAAAAAAAAAAAAAAAK...",
-    ".KAAAAAAAAAAAAAAAKK..",
-    "KAAAAAAAAAAAAAABBBBK.",
-    "KAAAAAAAAAAABBBBBBBK.",
-    "KACAAAAAAABBBBBBBBBK.",
-    "KAAAAAAABBBBBBBBBBBK.",
-    "KAAAAABBDBBBBBDBBBBK.",
-    "KAAABBBBDBBGBBDBBBBK.",
-    "KAAKBBBBBBBBBBBBBBBK.",
-    "KAAKBBBBBBBBBBBBBBBK.",
-    ".KK.KBBBBBBBBBBBBBBK.",
-    "...KKBBCCCCCCCCCBBKK.",
-    ".KKBBBBBCCCCCCCBBBBBK",
-    "KBBBBBBBBCCCCCBBBBBBK",
-    ".KKBBBBBBBBBBBBBBBBBK",
-    "...KBBBBBBBBBBBBBBBK.",
-    "....KKKJJJBBBBJJKKK..",
-    "......KAAAJJJJAAK....",
-    "......KAAAAJAAAAK....",
-    "......KJJJJKJJJJK....",
-    ".......KKKK.KKKK....."
+    ".......................",
+    "..........KYYK.........",
+    "........KKKYYKK........",
+    "......KKYYYYYYYKK......",
+    ".....KYYYYYYYYYYYK.....",
+    "....KYYYYYYYYYYYYYK....",
+    "...KYYYYYYYYYYYYYYYK...",
+    "..KYYEEEEYYYYYEEEEYYK..",
+    "..KYEWWEEEYYYWWEEEEYK..",
+    "..KYEWWEEEYYYWWEEEEYK..",
+    "..KYEWWEEEYYYWWEEEEYK..",
+    "..KYEEEEEEYYYEEEEEEYK..",
+    "..KYEEEWEEYYYEEWEEEYK..",
+    "..KYEEEEWEYYYEEEWEEYK..",
+    "...KYEEEEYYYYYEEEEYK...",
+    "...KYYEEYOOOOOYEEYYK...",
+    "..BBBYYYYOOOOOYYYYBBB..",
+    "..BBBKKYYYDKDYYYKKBBB..",
+    "...PPPYKKYYYYYKKYPPP...",
+    "....KYYYYKKKKKYYYYK....",
+    "....KYYYYYYYYYYYYYK....",
+    "....KYYYYYYYYYYYYYK....",
+    "....KYYYYYYYYYYYYYK....",
+    "....KYYYYYYYYYYYYYK....",
+    "....KYYOOOYYYOOOYYK....",
+    ".....KYOOOYYYOOOYK.....",
+    ".....KKKKKKYKKKKKK.....",
+    ".....KRQRRKyKRQRRK.....",
+    ".....KRRQRKYKRRQRK.....",
+    ".....KKKKKKKKKKKKK....."
   ];
-  const ART_W = 21;
-  const ART_H = 26;
+  const ART_W = 23;
+  const ART_H = 30;
 
   // 按形象实际大小建画布，四周不留透明边，贴到迷宫里才能画得更大
   // 把画板矩阵贴成像素图；朝左时水平镜像
@@ -2489,11 +2599,26 @@
     ruleEl.textContent = `每关随机生成迷宫 · 吃光软糖进下一关 +${CONFIG.LEVEL_BONUS} 分 · 碰到小怪结束`;
 
     resetGame({ focus: false });
+
+    // 先同步画一帧：部分手机内置浏览器会延迟 requestAnimationFrame，
+    // 这能保证打开页面时立刻看到迷宫，而不是一块空白画布。
+    render();
     requestAnimationFrame(frame);
 
     // 排行榜异步初始化，不阻塞游戏开跑
     initLeaderboard();
   }
+
+  // 从后台切回、或页面从缓存恢复时，立刻补画一帧
+  function redrawWhenVisible() {
+    lastFrameTime = performance.now();
+    if (player) render();
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) redrawWhenVisible();
+  });
+  window.addEventListener("pageshow", redrawWhenVisible);
 
   try {
     init();
@@ -2501,6 +2626,9 @@
     console.error(error);
     statusEl.textContent = `迷宫配置有误：${error.message}`;
     statusEl.style.color = "#a34d43";
+    if (typeof window.__showBootError === "function") {
+      window.__showBootError(`游戏初始化失败：${error.message}`);
+    }
   }
 })();
 </script>
