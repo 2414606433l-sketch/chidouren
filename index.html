@@ -2098,13 +2098,15 @@
          同一人只保留最高分，并返回当前名次。
        - get_leaderboard(limit)
          返回前 N 名，按分数降序、同分按达成时间升序。
-     前端只用 supabase-js 的 CDN 版本；断网时排行榜自动降级为
-     本地记录，游戏本身照常可玩。
+     前端只用浏览器原生 fetch；断网或未初始化数据库时排行榜
+     自动降级为本地记录，游戏本身照常可玩。
      ============================================================ */
 
   const LB_CONFIG = {
-    url: "SUPABASE_URL_PLACEHOLDER",
-    anonKey: "SUPABASE_ANON_KEY_PLACEHOLDER",
+    // 这是 Supabase 的公开 publishable key，可以安全放在前端；
+    // 真正的读写权限由数据库里的 RPC 和 RLS 控制。
+    url: "https://norewuuhkspzgdgbkngg.supabase.co",
+    anonKey: "sb_publishable_myEzjLUQsnQ9N0NNnbdICg_uwwSfqdO",
     storageKey: "chidouren.player.v1",
     topCount: 10
   };
@@ -2134,16 +2136,58 @@
         ? AbortSignal.timeout(12000)
         : undefined
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.json();
+    const text = await res.text();
+    if (!res.ok) {
+      let detail = "";
+      try {
+        const payload = JSON.parse(text);
+        detail = payload.message || payload.hint || "";
+      } catch (error) {
+        detail = text.slice(0, 200);
+      }
+      throw new Error(detail || `HTTP ${res.status}`);
+    }
+    return text ? JSON.parse(text) : null;
   }
 
-  // 生成本地唯一 id：同一台设备上的同一个玩家
+  // 把 404「函数不存在」翻译成更像人话的状态
+  function leaderboardStatusForError(error) {
+    const message = String((error && error.message) || "");
+    if (/PGRST202|Could not find the function|找不到函数/i.test(message)) {
+      return "排行榜待初始化";
+    }
+    return "同步失败";
+  }
+
+  // 生成本地唯一 id：同一台设备上的同一个玩家。
+  // Supabase 的 player_id 字段是 uuid，所以旧浏览器也要生成合法 UUID。
   function makePlayerId() {
     if (window.crypto && typeof window.crypto.randomUUID === "function") {
       return window.crypto.randomUUID();
     }
-    return "p-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+
+    const bytes = new Uint8Array(16);
+    if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+      window.crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < bytes.length; i += 1) {
+        bytes[i] = Math.floor(Math.random() * 256);
+      }
+    }
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+    const hex = [];
+    for (let i = 0; i < bytes.length; i += 1) {
+      hex.push((bytes[i] + 0x100).toString(16).slice(1));
+    }
+    return [
+      hex.slice(0, 4).join(""),
+      hex.slice(4, 6).join(""),
+      hex.slice(6, 8).join(""),
+      hex.slice(8, 10).join(""),
+      hex.slice(10, 16).join("")
+    ].join("-");
   }
 
   // 没填昵称时用「贝果」+ 随机数字，例如 贝果4827
@@ -2205,7 +2249,7 @@
       renderBoard(Array.isArray(data) ? data : []);
       setBoardStatus("已更新");
     } catch (error) {
-      setBoardStatus("同步失败");
+      setBoardStatus(leaderboardStatusForError(error));
       renderLocalBoard();
     }
   }
@@ -2329,7 +2373,7 @@
 
       return result;
     } catch (error) {
-      setBoardStatus("同步失败");
+      setBoardStatus(leaderboardStatusForError(error));
       renderLocalBoard();
       finalRankEl.hidden = true;
       return null;
